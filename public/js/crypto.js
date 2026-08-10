@@ -379,6 +379,52 @@ export async function generateKeyPair() {
   }
 }
 
+// ---------------------------------------------------------------- key commitment
+//
+// THE ATTACK THIS EXISTS TO STOP, stated plainly because a commitment with no attack
+// written next to it is the first thing a later reader deletes as ceremony.
+//
+// Before this, both sides sent their ephemeral public key unconditionally, with nothing
+// sent before it, and the SAS is SHA-256 over a transcript of BOTH keys reduced to five
+// decimal digits. An attacker on the relay path who also holds the gate code (so it holds
+// k_sig and can open and re-seal every envelope) could therefore hold both real public
+// keys, having committed to nothing, and then GRIND: generate ~316 candidate keypairs to
+// face A and ~316 to face B, compute the 100000 resulting transcript pairs, and by the
+// birthday bound find one where sas(pk_A, m_i) equals sas(m'_j, pk_B). Both victims then
+// derive keys against the attacker, both key confirmations pass because it holds the gate
+// code, and both humans read the SAME five digits and the SAME two words. About 640 curve
+// operations and 100000 hashes: well under a second.
+//
+// The spoken word pair adds nothing against this and must never be believed to. It is a
+// bijective re-encoding of the same five digits (saswords.js), so matching digits imply
+// matching words with certainty. That is deliberate, and it is why widening the SAS is not
+// the fix here.
+//
+// The fix is order. The initiator publishes H(pk_A) BEFORE it has seen pk_B and cannot
+// change pk_A afterwards, so the attacker must fix its A-facing key before it sees pk_B
+// and its B-facing key before it sees pk_A. There is nothing left to grind: the birthday
+// search collapses to one blind online 1-in-100000 guess, with no retry, because a wrong
+// guess is a gate the humans visibly fail.
+//
+// The label is domain-separated from every other hash in this file for the usual reason:
+// a commitment that could be confused with a transcript or a join proof is a commitment
+// to something else.
+const PKC_LABEL = 'wg/v1/pkc';
+
+/**
+ * H = SHA-256("wg/v1/pkc" || pk). The value the initiator publishes before pk itself.
+ *
+ * Binding, which is the property that matters here: finding a second 65-byte point with
+ * the same digest is a SHA-256 collision. Hiding does not matter and is not claimed: pk is
+ * a public key and the attacker learns it one message later anyway.
+ */
+export async function commitPublicKey(publicRaw) {
+  if (!(publicRaw instanceof Uint8Array) || publicRaw.length !== 65) {
+    throw new TypeError(`a public key commitment needs a 65-byte uncompressed point, got ${publicRaw?.length}`);
+  }
+  return new Uint8Array(await subtle.digest('SHA-256', concat(te.encode(PKC_LABEL), publicRaw)));
+}
+
 export async function importPeerPublic(raw) {
   if (!(raw instanceof Uint8Array) || raw.length !== 65 || raw[0] !== 0x04) {
     throw new Error(`peer public key is not an uncompressed P-256 point (${raw?.length} bytes)`);
