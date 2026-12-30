@@ -165,12 +165,16 @@ try {
         const r = __wgRows().find(x => x.title.includes('over-500MiB.bin'));
         return JSON.stringify({
           told: /refused the file|could not send|too large|save location/i.test(t) ? t.slice(-400) : '',
-          status: r ? r.status : '', sent: r ? Number(r.sent) : -1, total: r ? Number(r.total) : -1,
+          status: r?.status ?? '', sent: r?.sent ?? -1, sentNote: r?.sentNote, total: r?.total ?? -1,
         });
       `));
       if (st.told) return { kind: 'told', detail: st.told.slice(-300) };
-      if (st.sent >= 0 && st.sent >= st.total && /sent/i.test(st.status)) {
-        return { kind: 'completed', detail: `${st.status} ${st.sent}/${st.total}` };
+      // finishFileRow removes the progress bar and replaces the status on completion.
+      if (st.sentNote === 'Sent.') {
+        const received = await rowFor(b, 'over-500MiB.bin');
+        if (received?.text.includes('Saved by this browser to your downloads folder.')) {
+          return { kind: 'completed', detail: st.sentNote };
+        }
       }
       if (st.sent !== lastSent) { lastSent = st.sent; lastMove = Date.now(); }
       else if (Date.now() - lastMove > 120000) {

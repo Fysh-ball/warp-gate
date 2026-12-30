@@ -99,6 +99,7 @@ const PRELUDE = `
       cls: row.className,
       title: (row.querySelector('.file-title') || {}).textContent || '',
       status: (row.querySelector('.file-status') || {}).textContent || '',
+      sentNote: row.querySelector('.sent-note')?.textContent ?? '',
       text: row.textContent || '',
       buttons: [...row.querySelectorAll('button')].map((b) => b.textContent),
       sent: bar ? bar.value : null,

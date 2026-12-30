@@ -3310,6 +3310,10 @@ try {
   const z = await browser.newTab('about:blank');
   await z.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `
+      // This case checks Brave's WebRTC settings advice on every runner.
+      if (typeof navigator.brave === 'undefined') {
+        Object.defineProperty(navigator, 'brave', { value: {} });
+      }
       class BlockedPC {
         constructor() { this.iceGatheringState = 'complete'; }
         createDataChannel() { return {}; }
@@ -3369,7 +3373,7 @@ try {
   const g = JSON.parse(guidance);
   check('numbered steps are given, not just a paragraph', g.steps.length >= 3, `${g.steps.length} steps`);
   check('the settings address is shown with a copy button',
-    g.pathShown && g.pathText.length > 0 && g.hasCopy, guidance.slice(0, 160));
+    g.pathShown && g.pathText === 'brave://settings/privacy' && g.hasCopy, guidance.slice(0, 160));
   // Chromium refuses to navigate to brave:// and chrome:// from a page, so shipping a
   // link would present the user with something that silently does nothing.
   check('the settings address is NOT a link, which browsers would refuse to open',
