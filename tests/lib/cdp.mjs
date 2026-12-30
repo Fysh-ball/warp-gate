@@ -176,6 +176,7 @@ async function devtoolsAlreadyThere(port) {
 
 export async function launchBrowser({ port = 9333, extraArgs = [] } = {}) {
   const binary = findBrowser();
+  console.log('Test browser', path.basename(binary ?? 'missing'));
   if (!binary) throw new Error(`no Chromium-based browser found (looked for: ${CHROMIUM_CANDIDATES.join(', ')})`);
 
   // Bind to the browser this function starts, and to no other.

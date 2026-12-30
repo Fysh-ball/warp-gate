@@ -330,8 +330,10 @@ const randomSecret = () => new Uint8Array(crypto.randomBytes(16));
   clearSecretCache();
   const t2 = performance.now();
   const afterClear = await deriveSecret(code);
+  const elapsed = performance.now() - t2;
+  console.log('Cache reset', { coldMs, elapsed, matches: Buffer.from(afterClear).equals(expected) });
   check('clearing the cache forces a real re-derivation of the same secret',
-    Buffer.from(afterClear).equals(expected) && performance.now() - t2 > 100);
+    Buffer.from(afterClear).equals(expected) && elapsed > 100);
 
   // Two calls that race must share one derivation, not run PBKDF2 twice: the join path
   // can start two of these before either finishes.
