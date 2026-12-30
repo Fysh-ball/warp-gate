@@ -112,9 +112,9 @@ try {
   // ---------------------------------------------------------------- 1. it loads
   //
   // The id is not knowable in advance: Chromium derives it from the package path for an
-  // unpacked load, so it changes with the checkout directory. Read it off whatever
-  // chrome-extension:// target the browser has, which for this manifest is the background
-  // service worker declared in manifest.json.
+  // unpacked load, so it changes with the checkout directory. Other extensions can
+  // start first. Only accept the background worker declared by the package under test.
+  const worker = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).background.service_worker;
   let extId = null;
   const deadline = Date.now() + 15000;
   while (!extId && Date.now() < deadline) {
@@ -122,18 +122,24 @@ try {
     const list = await res.json();
     for (const target of list) {
       const m = /^chrome-extension:\/\/([a-p]{32})\//.exec(target.url ?? '');
-      if (m) { extId = m[1]; break; }
+      if (m && target.type === 'service_worker' && new URL(target.url).pathname === `/${worker}`) {
+        extId = m[1];
+        break;
+      }
     }
     if (!extId) await new Promise((r) => { setTimeout(r, 200).unref?.(); });
   }
   check('the browser loaded the extension and started its background worker',
-    Boolean(extId), 'no chrome-extension:// target ever appeared, which is what a rejected manifest looks like');
+    Boolean(extId), `no extension service worker appeared for ${worker}`);
   if (!extId) throw new Error('cannot continue without an extension id');
 
   const base = `chrome-extension://${extId}`;
 
   // ---------------------------------------------------------------- 2. its own page opens
   const about = await browser.newTab(`${base}/index.html`);
+  await about.waitFor(`globalThis.chrome?.runtime?.id === ${JSON.stringify(extId)}
+    && typeof chrome.runtime.getManifest === 'function' && document.readyState !== 'loading'`,
+    { label: 'the extension options page and its own runtime' });
   const manifest = JSON.parse(await about.eval('return JSON.stringify(chrome.runtime.getManifest());'));
   check('the loaded manifest is manifest v3', manifest.manifest_version === 3, JSON.stringify(manifest.manifest_version));
   check('the extension page states what it does NOT protect against',
