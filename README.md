@@ -5,6 +5,8 @@ need, close it. Nothing is left behind.
 
 No accounts. No installation. No database. No dependencies.
 
+<img src="docs/screenshots/landing-page.png" width="100%" alt="The landing page: a gate waiting for the other device to join, with the buttons Open a gate and Join a gate">
+
 ## Quickstart
 
 ```sh
