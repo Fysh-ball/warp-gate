@@ -99,6 +99,7 @@ const PRELUDE = `
       cls: row.className,
       title: (row.querySelector('.file-title') || {}).textContent || '',
       status: (row.querySelector('.file-status') || {}).textContent || '',
+      sentNote: row.querySelector('.sent-note')?.textContent ?? '',
       text: row.textContent || '',
       buttons: [...row.querySelectorAll('button')].map((b) => b.textContent),
       sent: bar ? bar.value : null,
@@ -131,7 +132,7 @@ export async function openPair({ port, stunPort, cdpPort, serverEnv = {} }) {
     ...serverEnv,
   });
   const origin = `http://127.0.0.1:${port}`;
-  const browser = await launchBrowser({ port: cdpPort });
+  const browser = await launchBrowser({ withoutSavePicker: true, port: cdpPort });
 
   const a = await browser.newTab('about:blank');
   await instrument(a);

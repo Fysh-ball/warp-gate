@@ -2,6 +2,7 @@
 // paste-from-clipboard and a multi-file drag-and-drop.
 
 import fs from 'node:fs';
+import { fixtureDir } from './lib/fixtures.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 // Fixed command strings only; nothing here is interpolated from input.
@@ -12,22 +13,22 @@ import { openPair, rows, digestReceived, chainHashFile, logText } from './lib/pa
 const PORT = 3982;
 const STUN = 3983;
 const CDP = 9782;
-const DIR = '/home/user/.cache/wg-stress/images';
-const ASSETS = '/home/user/.cache/wg-stress/assets';
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
+const DIR = fixtureDir();
+const ASSETS = path.join(DIR, 'assets');
 
 const w = (name, buf) => { const p = path.join(DIR, name); fs.writeFileSync(p, buf); return p; };
 
 // Real encoders, so WebP/AVIF/GIF are genuine files rather than something hand-rolled.
-if (!fs.existsSync(path.join(ASSETS, 'tiny.avif'))) {
+{
   fs.mkdirSync(ASSETS, { recursive: true });
   const sh = (cmd) => execSync(cmd, { cwd: ASSETS, stdio: 'pipe' });
-  sh('magick -size 4x4 xc:red png:tiny.png');
-  sh('magick -size 8x8 xc:blue webp:tiny.webp');
-  sh('magick -size 8x8 xc:green png:g.png');
-  sh('avifenc -q 60 g.png tiny.avif');
-  sh('magick -delay 10 -size 8x8 xc:red xc:blue -loop 0 anim.gif');
+  const encoder = sh('command -v magick || command -v convert').toString().trim();
+  const image = (args) => sh(`"${encoder}" ${args}`);
+  image('-size 4x4 xc:red png:tiny.png');
+  image('-size 8x8 xc:blue webp:tiny.webp');
+  image('-size 8x8 xc:green png:g.png');
+  sh('avifenc g.png tiny.avif');
+  image('-delay 10 -size 8x8 xc:red xc:blue -loop 0 anim.gif');
 }
 
 // 1x1 PNG, the smallest real image there is.

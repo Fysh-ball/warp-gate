@@ -3,15 +3,14 @@
 // burned mid-stream. Content is verified after every recovery.
 
 import fs from 'node:fs';
+import { fixtureDir } from './lib/fixtures.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { check, summary } from '../lib/harness.mjs';
 import { openPair, rows, digestReceived, chainHashFile, logText, sendChat } from './lib/pair.mjs';
 
-const DIR = '/home/user/.cache/wg-stress/conc';
+const DIR = fixtureDir();
 const MIB = 1024 * 1024;
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
 
 const makeFile = (name, size) => {
   const p = path.join(DIR, name);

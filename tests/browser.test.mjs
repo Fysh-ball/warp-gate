@@ -218,7 +218,7 @@ const server = await startServer({
   WG_SWEEP_MS: '400',
 });
 
-const browser = await launchBrowser({ port: CDP_PORT });
+const browser = await launchBrowser({ withoutSavePicker: true, port: CDP_PORT });
 check('headless browser launched', Boolean(browser.version), browser.version);
 // launchBrowser refuses to attach to a browser it did not start, so this also records
 // which process the whole run is actually being measured against.
@@ -3170,7 +3170,7 @@ try {
   // end into a row that can still open the file.
   //
   // Driven against preview.js with a stub handle rather than through a real transfer,
-  // because NO browser in this harness has showSaveFilePicker: headless Brave takes the
+  // because this suite disables showSaveFilePicker and takes the
   // streaming-download route instead (tests/download.test.mjs is that route), so the disk
   // sink is unreachable end to end here and a check that waited for it would be a check
   // that never runs and never fails. What is asserted is exactly the half this change
@@ -3310,6 +3310,10 @@ try {
   const z = await browser.newTab('about:blank');
   await z.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `
+      // This case checks Brave's WebRTC settings advice on every runner.
+      if (typeof navigator.brave === 'undefined') {
+        Object.defineProperty(navigator, 'brave', { value: {} });
+      }
       class BlockedPC {
         constructor() { this.iceGatheringState = 'complete'; }
         createDataChannel() { return {}; }
@@ -3369,7 +3373,7 @@ try {
   const g = JSON.parse(guidance);
   check('numbered steps are given, not just a paragraph', g.steps.length >= 3, `${g.steps.length} steps`);
   check('the settings address is shown with a copy button',
-    g.pathShown && g.pathText.length > 0 && g.hasCopy, guidance.slice(0, 160));
+    g.pathShown && g.pathText === 'brave://settings/privacy' && g.hasCopy, guidance.slice(0, 160));
   // Chromium refuses to navigate to brave:// and chrome:// from a page, so shipping a
   // link would present the user with something that silently does nothing.
   check('the settings address is NOT a link, which browsers would refuse to open',

@@ -174,7 +174,7 @@ async function devtoolsAlreadyThere(port) {
   }
 }
 
-export async function launchBrowser({ port = 9333, extraArgs = [] } = {}) {
+export async function launchBrowser({ port = 9333, extraArgs = [], withoutSavePicker = false } = {}) {
   const binary = findBrowser();
   if (!binary) throw new Error(`no Chromium-based browser found (looked for: ${CHROMIUM_CANDIDATES.join(', ')})`);
 
@@ -268,7 +268,8 @@ export async function launchBrowser({ port = 9333, extraArgs = [] } = {}) {
   async function newTab(url) {
     // Unbounded, this hangs the whole suite when the browser accepts the connection and
     // then stops answering: every later timeout is measured from a tab that never opened.
-    const res = await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url)}`,
+    const initial = withoutSavePicker ? 'about:blank' : url;
+    const res = await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(initial)}`,
       { method: 'PUT', signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error(`could not open a tab: http ${res.status} ${await res.text()}`);
     const info = await res.json();
@@ -282,6 +283,13 @@ export async function launchBrowser({ port = 9333, extraArgs = [] } = {}) {
     await tab.send('Page.enable');
     await tab.send('DOM.enable');
     tabs.push(tab);
+    if (withoutSavePicker) {
+      // Install before the app checks capabilities, including on reload.
+      await tab.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: 'delete window.showSaveFilePicker;',
+      });
+      if (url && url !== 'about:blank') await tab.send('Page.navigate', { url });
+    }
     // /json/new answers as soon as the TARGET exists, which is before it has navigated.
     // An eval issued straight afterwards therefore lands in the initial empty document,
     // where isSecureContext is false and a module specifier like '/js/download.js' has no

@@ -7,6 +7,7 @@
 // bytes in this file cannot be mangled by an editor.
 
 import fs from 'node:fs';
+import { fixtureDir } from './lib/fixtures.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { check, summary } from '../lib/harness.mjs';
@@ -15,9 +16,7 @@ import { openPair, rows, digestReceived, chainHashBuffer, chainHashFile, logText
 const PORT = 3986;
 const STUN = 3987;
 const CDP = 9786;
-const DIR = '/home/user/.cache/wg-stress/weird';
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
+const DIR = fixtureDir();
 
 const MIB = 1024 * 1024;
 const RTLO = '‮';
