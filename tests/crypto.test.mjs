@@ -7,6 +7,7 @@
 // with itself is not.
 
 import crypto from 'node:crypto';
+import { mock } from 'node:test';
 import { check, summary } from './lib/harness.mjs';
 import {
   base32Encode, base32Decode, b64u,
@@ -287,6 +288,11 @@ const randomSecret = () => new Uint8Array(crypto.randomBytes(16));
   const { phrase } = decodeGateCode(code);
 
   clearSecretCache();
+  // Observe real Web Crypto work without assuming a particular CPU speed.
+  const bits = mock.method(globalThis.crypto.subtle, 'deriveBits');
+  const stretches = () => bits.mock.calls.filter(({ arguments: [alg] }) =>
+    typeof alg === 'object' && 'iterations' in alg &&
+    alg.name === 'PBKDF2' && alg.iterations === 600_000).length;
   const t0 = performance.now();
   const secret = await deriveSecret(code);
   const coldMs = performance.now() - t0;
@@ -299,16 +305,13 @@ const randomSecret = () => new Uint8Array(crypto.randomBytes(16));
   check('the secret matches an independent PBKDF2-HMAC-SHA256 over the canonical phrase',
     Buffer.from(secret).equals(expected), `${Buffer.from(secret).toString('hex')} vs ${expected.toString('hex')}`);
 
-  // A stretch that quietly did nothing would still return 16 bytes and still agree with
-  // itself. It would not cost anything, so the cost is the evidence.
-  check('stretching actually costs real work, so it cannot have been skipped',
-    coldMs > 100, `${coldMs.toFixed(0)} ms`);
+  check('stretching performs one full PBKDF2 derivation', stretches() === 1);
 
   const t1 = performance.now();
   const again = await deriveSecret(code);
   const warmMs = performance.now() - t1;
   check('the same code derives the same secret from the cache',
-    Buffer.from(again).equals(Buffer.from(secret)));
+    stretches() === 1 && Buffer.from(again).equals(Buffer.from(secret)));
   check('a cached derivation is at least 50 times cheaper than a cold one',
     warmMs * 50 < coldMs, `${warmMs.toFixed(3)} ms cached vs ${coldMs.toFixed(0)} ms cold`);
 
@@ -328,21 +331,19 @@ const randomSecret = () => new Uint8Array(crypto.randomBytes(16));
     `${Buffer.from(third).toString('hex')} vs ${Buffer.from(reference).toString('hex')}`);
 
   clearSecretCache();
-  const t2 = performance.now();
+  bits.mock.resetCalls();
   const afterClear = await deriveSecret(code);
-  const elapsed = performance.now() - t2;
-  console.log('Cache reset', { coldMs, elapsed, matches: Buffer.from(afterClear).equals(expected) });
   check('clearing the cache forces a real re-derivation of the same secret',
-    Buffer.from(afterClear).equals(expected) && elapsed > 100);
+    Buffer.from(afterClear).equals(expected) && stretches() === 1);
 
   // Two calls that race must share one derivation, not run PBKDF2 twice: the join path
   // can start two of these before either finishes.
   clearSecretCache();
-  const t3 = performance.now();
+  bits.mock.resetCalls();
   const raced = await Promise.all([deriveSecret(code), deriveSecret(code), deriveSecret(code), deriveSecret(code)]);
-  const racedMs = performance.now() - t3;
   check('four concurrent derivations of one code run PBKDF2 once, not four times',
-    racedMs < coldMs * 2, `${racedMs.toFixed(0)} ms for four vs ${coldMs.toFixed(0)} ms for one`);
+    stretches() === 1);
+  bits.mock.restore();
   check('every racing caller gets the same secret', raced.every((s) => Buffer.from(s).equals(expected)));
 
   const otherCode = generateGateCode();

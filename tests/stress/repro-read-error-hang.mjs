@@ -7,6 +7,7 @@
 // file from that sender is rejected too. The gate's file path is wedged for good.
 
 import fs from 'node:fs';
+import { fixtureDir } from './lib/fixtures.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { check, summary } from '../lib/harness.mjs';
@@ -15,10 +16,8 @@ import { openPair, rows, logText } from './lib/pair.mjs';
 const PORT = 3990;
 const STUN = 3991;
 const CDP = 9790;
-const DIR = '/home/user/.cache/wg-stress/repro';
+const DIR = fixtureDir();
 const MIB = 1024 * 1024;
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
 
 const pair = await openPair({ port: PORT, stunPort: STUN, cdpPort: CDP });
 const { a, b } = pair;

@@ -4,6 +4,7 @@
 // finding.
 
 import fs from 'node:fs';
+import { fixtureDir } from './lib/fixtures.mjs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
@@ -13,9 +14,7 @@ import { openPair, rows, digestReceived, chainHashFile, logText } from './lib/pa
 const PORT = 3974;
 const STUN = 3975;
 const CDP = 9775;
-const DIR = '/home/user/.cache/wg-stress/giant';
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
+const DIR = fixtureDir();
 
 function crc32(buf) {
   let c = ~0;

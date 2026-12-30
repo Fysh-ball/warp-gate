@@ -19,7 +19,7 @@ const CDP = 9779;
 
 if (!findBrowser()) { process.stdout.write('BAD  no browser\n'); process.exit(1); }
 const server = await startServer({ WG_HTTP_PORT: String(PORT), WG_PUBLIC_GET_PER_WINDOW: '500' });
-const browser = await launchBrowser({ port: CDP });
+const browser = await launchBrowser({ withoutSavePicker: true, port: CDP });
 const tab = await browser.newTab(`http://127.0.0.1:${PORT}/app`);
 await tab.waitFor("!!document.getElementById('screen-home')", { label: 'page loaded' });
 

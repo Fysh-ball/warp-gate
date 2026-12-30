@@ -44,10 +44,15 @@ jobs:
         with:
           node-version: 26
 
+      - name: Install the QR decoder and image fixture encoders
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zbar-tools imagemagick libavif-bin
+
       # tests/run-all.sh exits non-zero when any suite fails and refuses to run at all
       # (exit 2) when a test file exists that it neither runs nor excludes, so a failing
       # or unlisted suite fails this job rather than shipping. The browser suites find
-      # the runner's own google-chrome via tests/lib/cdp.mjs.
+      # the runner's Chromium browser via tests/lib/cdp.mjs.
       - name: Run the test suite
         run: bash tests/run-all.sh
 

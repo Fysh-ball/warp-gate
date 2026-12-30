@@ -1,8 +1,8 @@
 // The streaming download path, end to end, in a real browser.
 //
 // This is the route that makes a large receive possible at all on a browser without
-// showSaveFilePicker. Headless Brave has no picker, so it takes exactly this path, which
-// means the test exercises what Firefox and Safari users would get.
+// showSaveFilePicker. The harness removes the picker before the page loads to exercise
+// the path Firefox and Safari users take.
 //
 // The assertion is the strongest available one: the bytes that land ON DISK, via the
 // browser's own download manager, hash to the same value the page fed in. Not "the
@@ -33,7 +33,7 @@ const server = await startServer({
   WG_HTTP_PORT: String(PORT),
   WG_STUN_ENABLED: '0',
 });
-const browser = await launchBrowser({ port: CDP });
+const browser = await launchBrowser({ withoutSavePicker: true, port: CDP });
 
 // The bytes the page will produce: deterministic, so Node can compute the same digest.
 const expected = crypto.createHash('sha256');

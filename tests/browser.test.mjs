@@ -218,7 +218,7 @@ const server = await startServer({
   WG_SWEEP_MS: '400',
 });
 
-const browser = await launchBrowser({ port: CDP_PORT });
+const browser = await launchBrowser({ withoutSavePicker: true, port: CDP_PORT });
 check('headless browser launched', Boolean(browser.version), browser.version);
 // launchBrowser refuses to attach to a browser it did not start, so this also records
 // which process the whole run is actually being measured against.
@@ -3170,7 +3170,7 @@ try {
   // end into a row that can still open the file.
   //
   // Driven against preview.js with a stub handle rather than through a real transfer,
-  // because NO browser in this harness has showSaveFilePicker: headless Brave takes the
+  // because this suite disables showSaveFilePicker and takes the
   // streaming-download route instead (tests/download.test.mjs is that route), so the disk
   // sink is unreachable end to end here and a check that waited for it would be a check
   // that never runs and never fails. What is asserted is exactly the half this change

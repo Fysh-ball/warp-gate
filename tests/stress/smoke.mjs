@@ -2,6 +2,7 @@
 // digest it uses can actually FAIL. A verification that has never failed is not evidence.
 
 import fs from 'node:fs';
+import { fixtureDir } from './lib/fixtures.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { check, summary } from '../lib/harness.mjs';
@@ -10,9 +11,7 @@ import { openPair, rows, digestReceived, chainHashFile, chainHashBuffer, logText
 const PORT = 3980;
 const STUN = 3981;
 const CDP = 9780;
-const DIR = '/home/user/.cache/wg-stress/smoke';
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
+const DIR = fixtureDir();
 
 // --- negative control on the digest itself, before anything is measured with it.
 const p1 = path.join(DIR, 'ctl-a.bin');

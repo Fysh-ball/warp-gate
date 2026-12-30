@@ -1,5 +1,5 @@
 // One byte over MEMORY_LIMIT_BYTES, and well over, on a browser with no
-// showSaveFilePicker (which is every browser this harness can drive headlessly).
+// showSaveFilePicker (disabled by the test harness).
 //
 // There are now TWO truthful behaviours here and which one applies depends on the browser,
 // so this file branches the same way canAccept() does:
@@ -16,6 +16,7 @@
 // still does, and it is what runs whenever supportsStreamDownload() is false.
 
 import fs from 'node:fs';
+import { fixtureDir } from './lib/fixtures.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { check, summary } from '../lib/harness.mjs';
@@ -24,11 +25,9 @@ import { openPair, rows, digestReceived, chainHashFile, logText } from './lib/pa
 const PORT = 3980;
 const STUN = 3981;
 const CDP = 9781;
-const DIR = '/home/user/.cache/wg-stress/overlimit';
+const DIR = fixtureDir();
 const MIB = 1024 * 1024;
 const MEM_LIMIT = 500 * MIB;
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
 
 function makeFile(name, size) {
   const p = path.join(DIR, name);

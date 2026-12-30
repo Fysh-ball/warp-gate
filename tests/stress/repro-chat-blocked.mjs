@@ -9,6 +9,7 @@
 // Also checks the file-complete byte count the sender is shown.
 
 import fs from 'node:fs';
+import { fixtureDir } from './lib/fixtures.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { check, summary } from '../lib/harness.mjs';
@@ -17,10 +18,8 @@ import { openPair, sendChat, logText } from './lib/pair.mjs';
 const PORT = 3976;
 const STUN = 3977;
 const CDP = 9777;
-const DIR = '/home/user/.cache/wg-stress/hol';
+const DIR = fixtureDir();
 const MIB = 1024 * 1024;
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
 
 const pair = await openPair({ port: PORT, stunPort: STUN, cdpPort: CDP });
 const { a, b } = pair;
